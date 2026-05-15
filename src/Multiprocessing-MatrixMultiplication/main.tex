@@ -1,0 +1,349 @@
+\documentclass[12pt, a4paper]{article}
+
+% ============================================================
+%  ENCODING & FONTS
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}          % Subtle typographic refinements
+
+% ============================================================
+%  PAGE GEOMETRY  (standard academic margins)
+% ============================================================
+\usepackage[
+  top    = 0.75in,
+  bottom = 0.75in,
+  left   = 0.5in,
+  right  = 0.5in,
+  headheight = 13.6pt      % Satisfies fancyhdr's minimum requirement
+]{geometry}
+
+% ============================================================
+%  TYPOGRAPHY & SPACING
+% ============================================================
+\usepackage{setspace}
+\setstretch{1.15}               % Comfortable line spacing
+
+\usepackage{parskip}            % Paragraph spacing instead of indent
+\setlength{\parskip}{6pt}
+\raggedbottom                   % Prevents vertical stretching gaps
+
+% Section heading style
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.6em}{}
+\titlespacing*{\section}   {0pt}{18pt plus 4pt minus 2pt}{6pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{4pt plus 1pt}
+
+% ============================================================
+%  FIGURES & CAPTIONS
+% ============================================================
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[
+  labelfont   = bf,
+  font        = small,
+  labelsep    = period,
+  justification = centering,
+  skip        = 8pt
+]{caption}
+
+% ============================================================
+%  MATHS
+% ============================================================
+\usepackage{amsmath}
+
+% ============================================================
+%  CODE LISTINGS
+% ============================================================
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{clr-bg}      {rgb}{0.96, 0.96, 0.93}
+\definecolor{clr-comment} {rgb}{0.25, 0.50, 0.25}
+\definecolor{clr-keyword} {rgb}{0.70, 0.00, 0.55}
+\definecolor{clr-string}  {rgb}{0.55, 0.00, 0.75}
+\definecolor{clr-number}  {rgb}{0.45, 0.45, 0.45}
+
+\lstdefinestyle{pythonstyle}{
+  backgroundcolor  = \color{clr-bg},
+  commentstyle     = \color{clr-comment}\itshape,
+  keywordstyle     = \color{clr-keyword}\bfseries,
+  numberstyle      = \tiny\color{clr-number},
+  stringstyle      = \color{clr-string},
+  basicstyle       = \ttfamily\footnotesize,
+  breakatwhitespace= false,
+  breaklines       = true,
+  captionpos       = b,
+  keepspaces       = true,
+  numbers          = left,
+  numbersep        = 8pt,
+  showspaces       = false,
+  showstringspaces = false,
+  showtabs         = false,
+  tabsize          = 4,
+  frame            = single,
+  framerule        = 0.4pt,
+  rulecolor        = \color{gray!60},
+  xleftmargin      = 14pt,
+  framexleftmargin = 14pt
+}
+
+\lstset{
+  style          = pythonstyle,
+  inputencoding  = utf8,
+  extendedchars  = true,
+  literate       = {—}{{\textemdash}}1
+                   {"}{{''}}1
+                   {"}{{``}}1
+}
+
+% ============================================================
+%  HYPERLINKS
+% ============================================================
+\usepackage[
+  colorlinks = true,
+  linkcolor  = black,
+  citecolor  = black,
+  urlcolor   = blue!70!black
+]{hyperref}
+
+% FIX: Silences warnings about \textsuperscript in the PDF bookmarks
+\pdfstringdefDisableCommands{%
+  \def\textsuperscript#1{#1}%
+}
+
+% ============================================================
+%  TITLE BLOCK SPACING  (titling overrides article's loose defaults)
+% ============================================================
+\usepackage{titling}
+\setlength{\droptitle}{-1.8em}        % Pull title toward top margin
+\pretitle{\begin{center}\Large\bfseries}
+\posttitle{\end{center}\vspace{-0.3em}}
+\preauthor{\begin{center}\normalsize}
+\postauthor{\end{center}\vspace{-0.6em}}
+\predate{\begin{center}\normalsize}
+\postdate{\end{center}\vspace{-0.4em}}
+
+% ============================================================
+%  HEADER / FOOTER  (clean, no page numbers on title)
+% ============================================================
+\usepackage{lastpage}           % Provides \pageref{LastPage} for "X of Y"
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\textit{Matrix Multiplication Performance Analysis}}
+\fancyhead[R]{\small\textit{Beira (2023-0638)}}
+\fancyfoot[L]{\small Page~\thepage\ of~\pageref{LastPage}}
+
+% Remove the large top-centering gap on float-only pages
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{12pt}
+\makeatother
+
+% ============================================================
+%  TITLE BLOCK
+% ============================================================
+\title{%
+  \Large\bfseries
+  Analyzing Matrix Multiplication Performance:\\[4pt]
+  Parallelization, CPU Caches, and the Memory Wall
+}
+\author{John-Ronan S. Beira}
+\date{\today}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+\maketitle
+\thispagestyle{fancy}           % Apply header/footer even on title page
+
+% ---- Abstract -----------------------------------------------
+\begin{abstract}
+\noindent
+This report investigates the performance scaling of matrix multiplication
+($O(n^3)$ complexity) in Python. By benchmarking sequential execution against
+multi-core parallel execution, we examine the practical limits of
+parallelization for the classical \texttt{ijk} algorithm.
+Experiments were conducted on a 12\textsuperscript{th} Gen Intel Core i7-12650H
+system (16 logical processors, 64\,GiB RAM) running Garuda Linux (kernel
+6.19, Zen). The results reveal diminishing parallel efficiency at higher
+worker counts, consistent with contention for shared hardware resources and
+limitations imposed by the memory hierarchy.
+
+\end{abstract}
+
+\vspace{4pt}
+\hrule height 0.4pt
+\vspace{6pt}
+
+% =============================================================
+\section{Introduction}
+% =============================================================
+
+Matrix multiplication scales cubically with the input dimension.
+This experiment utilized a 12\textsuperscript{th} Gen Intel processor to
+observe the global limits of physical parallelization and memory bandwidth
+when applied to the standard three-loop algorithm.
+
+% =============================================================
+\section{Implementation and Full Source Code}
+% =============================================================
+
+To bypass Python's Global Interpreter Lock (GIL), the \texttt{multiprocessing}
+library was utilized, distributing row-block workloads across independent
+worker processes.
+
+\subsection{\texttt{matrix\_ops.py}}
+
+\lstinputlisting[
+  language = Python,
+  caption  = {Complete source for matrix operations (\texttt{matrix\_ops.py}).}
+]{src/matrix_ops.py}
+
+\subsection{\texttt{benchmark.py}}
+
+\lstinputlisting[
+  language = Python,
+  caption  = {Complete source for the benchmarking suite (\texttt{benchmark.py}).}
+]{src/benchmark.py}
+
+% =============================================================
+\section{Experimental Setup and Hardware Profiling}
+% =============================================================
+
+\subsection{System Specifications}
+
+\begin{itemize}
+    \item OS: Garuda Linux (Kernel 6.19.10-zen)
+    \item CPU: 12th Gen Intel Core i7-12650H (16 logical processors)
+    \item Memory: 64\,GiB RAM
+    \item GPU: Intel Integrated Graphics, NVIDIA RTX 4050 Laptop GPU
+    \item Desktop: Hyprland (Wayland)
+    \item System: MSI Thin GF63 12VE-008PH
+\end{itemize}
+
+The full benchmark suite was executed over a continuous 9-hour session.
+\autoref{fig:btop} shows the final \texttt{btop} system snapshot, confirming
+a total elapsed time of \textbf{09:21:16} and a peak memory utilization of
+\textbf{1.91\,GiB}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.78\textwidth]{BTop_Screenshot.png}
+  \caption{%
+    Final system profiling snapshot captured via \texttt{btop}.
+    Total elapsed time: 09:21:16; peak memory utilization: 1.91\,GiB.
+  }
+  \label{fig:btop}
+\end{figure}
+
+% =============================================================
+\section{Results and Benchmarks}
+% =============================================================
+
+\subsection{Physical Core Scaling — 8 Threads}
+
+With 8 worker threads (one per physical core), the measured speedup peaks at
+approximately $4.6\times$ for matrices that fit within the L3 cache.
+Performance degrades visibly once the matrix size exceeds the cache boundary,
+as shown in \autoref{fig:table1}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{%
+    Table_1_Sequential_vs_Parallel_—_Initial_Thread_Count_Runtimes_8_threads.png}
+  \caption{%
+    Sequential vs.\ parallel runtimes using 8 threads.
+    The $5000 \times 5000$ matrix required approximately 2 hours and 12 minutes for the sequential approach, 
+    while the parallel approach took about 29.7 minutes to complete.
+  }
+  \label{fig:table1}
+\end{figure}
+
+\subsection{Hyper-Threading Scaling — 16 Threads}
+
+Doubling the thread count to 16 (utilizing hyper-threaded logical cores)
+yielded noticeably diminished returns.  The observed bottleneck is RAM bus
+contention: multiple threads competing for the same memory bus saturate
+bandwidth before the additional logical cores contribute meaningful throughput
+(\autoref{fig:table2}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.88\textwidth]{%
+    Table_2_Sequential_vs_Parallel_—_Doubled_Thread_Count_Runtimes_16_threads.png}
+  \caption{%
+    Sequential vs.\ parallel runtimes using 16 threads. After a completely clean rerun of the program,
+    the $5000 \times 5000$ sequential runtime of 2 hours and 17 minutes was reduced to 25.08 minutes in parallel.
+    this reflects the diminishing returns of doubling the process count under significant memory pressure,
+    as the speedup remains bottlenecked by the physical memory wall.
+  }
+  \label{fig:table2}
+\end{figure}
+
+% =============================================================
+\section{Analysis and Conclusion}
+% =============================================================
+
+The experimental data exhibits a clear departure from ideal linear scaling,
+as parallel efficiency declines with increasing worker count. This behavior
+is consistent with the general limitations described by Amdahl's Law, which
+bounds achievable speedup in the presence of non-parallelizable work.
+
+To quantify this effect, we first define the speedup ($S$) and Parallel Efficiency ($E$) formally:
+
+\begin{equation*}
+    S = \frac{T_1}{T_N}, \quad
+    E = \frac{T_1}{N \cdot T_N} = \frac{S}{N},
+\end{equation*}
+
+where $T_1$ and $T_N$ denote the execution times of the sequential and
+parallel implementations, respectively, and $N$ is the number of worker processes.
+
+Under the model of Amdahl's Law, which expresses the theoretical speedup as
+
+\begin{equation*}
+    S = \frac{1}{(1 - P) + \frac{P}{N}},
+\end{equation*}
+
+where $P$ is the fraction of the program that can be parallelized, efficiency can equivalently be written as:
+
+\begin{equation*}
+    E = \frac{1}{N(1 - P) + P}.
+\end{equation*}
+
+For the $5000 \times 5000$ matrix using 16 worker processes, the measured efficiency
+is approximately \textbf{34.3\%} ($5.49 / 16$). This indicates that increasing
+the worker count beyond the number of physical cores yields diminishing
+returns, with additional processes contributing proportionally less useful work.
+
+It is important to note that Amdahl's Law provides a theoretical bound but does not
+identify the exact source of limitation. The observed efficiency decline reflects the
+combined impact of several factors, including process overhead, synchronization costs,
+and contention for shared hardware resources.
+
+Given the problem size and the memory access pattern of the classical
+\texttt{ijk} matrix multiplication algorithm, it is plausible that memory
+hierarchy effects play a significant role. In particular, the working set
+of a $5000 \times 5000$ matrix exceeds typical last-level cache capacity,
+forcing frequent main memory accesses. As multiple worker processes compete
+for shared bandwidth, the resulting contention can limit throughput and
+reduce the effectiveness of additional parallelism.
+
+However, this interpretation should be treated as a hypothesis rather than
+a direct conclusion from the measured speedup alone. A more definitive
+analysis would require hardware-level profiling, such as cache miss rates
+or memory bandwidth utilization.
+
+In summary, the results demonstrate that while parallelization significantly
+reduces total runtime, efficiency degrades as system resources become shared
+and contested. The observed scaling behavior is therefore bounded not only by
+algorithmic structure, but also by the characteristics of the underlying
+memory subsystem.
+
+\end{document}
