@@ -1,0 +1,248 @@
+\documentclass[12pt, a4paper]{article}
+
+% ============================================================
+%  ENCODING & FONTS
+% ============================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}          % Subtle typographic refinements
+
+% ============================================================
+%  PAGE GEOMETRY  (standard academic margins)
+% ============================================================
+\usepackage[
+  top    = 0.75in,
+  bottom = 0.75in,
+  left   = 0.5in,
+  right  = 0.5in,
+  headheight = 13.6pt      % Satisfies fancyhdr's minimum requirement
+]{geometry}
+
+% ============================================================
+%  TYPOGRAPHY & SPACING
+% ============================================================
+\usepackage{setspace}
+\setstretch{1.15}               % Comfortable line spacing
+
+\usepackage{parskip}            % Paragraph spacing instead of indent
+\setlength{\parskip}{6pt}
+\raggedbottom                   % Prevents vertical stretching gaps
+
+% Section heading style
+\usepackage{titlesec}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries}{\thesubsection.}{0.6em}{}
+\titlespacing*{\section}   {0pt}{18pt plus 4pt minus 2pt}{6pt plus 2pt}
+\titlespacing*{\subsection}{0pt}{12pt plus 3pt minus 2pt}{4pt plus 1pt}
+
+% ============================================================
+%  FIGURES & CAPTIONS
+% ============================================================
+\usepackage{svg}                % Required for your benchmark_results.svg
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[
+  labelfont   = bf,
+  font        = small,
+  labelsep    = period,
+  justification = centering,
+  skip        = 8pt
+]{caption}
+
+% ============================================================
+%  MATHS
+% ============================================================
+\usepackage{amsmath}
+
+% ============================================================
+%  CODE LISTINGS
+% ============================================================
+\usepackage{listings}
+\usepackage{xcolor}
+
+\definecolor{clr-bg}      {rgb}{0.96, 0.96, 0.93}
+\definecolor{clr-comment} {rgb}{0.25, 0.50, 0.25}
+\definecolor{clr-keyword} {rgb}{0.70, 0.00, 0.55}
+\definecolor{clr-string}  {rgb}{0.55, 0.00, 0.75}
+\definecolor{clr-number}  {rgb}{0.45, 0.45, 0.45}
+
+\lstdefinestyle{pythonstyle}{
+  backgroundcolor  = \color{clr-bg},
+  commentstyle     = \color{clr-comment}\itshape,
+  keywordstyle     = \color{clr-keyword}\bfseries,
+  numberstyle      = \tiny\color{clr-number},
+  stringstyle      = \color{clr-string},
+  basicstyle       = \ttfamily\footnotesize,
+  breakatwhitespace= false,
+  breaklines       = true,
+  captionpos       = b,
+  keepspaces       = true,
+  numbers          = left,
+  numbersep        = 8pt,
+  showspaces       = false,
+  showstringspaces = false,
+  showtabs         = false,
+  tabsize          = 4,
+  frame            = single,
+  framerule        = 0.4pt,
+  rulecolor        = \color{gray!60},
+  xleftmargin      = 14pt,
+  framexleftmargin = 14pt
+}
+
+\lstset{
+  style          = pythonstyle,
+  inputencoding  = utf8,
+  extendedchars  = true,
+  literate       = {—}{{\textemdash}}1
+                   {"}{{''}}1
+                   {"}{{``}}1
+}
+
+% ============================================================
+%  HYPERLINKS
+% ============================================================
+\usepackage[
+  colorlinks = true,
+  linkcolor  = black,
+  citecolor  = black,
+  urlcolor   = blue!70!black
+]{hyperref}
+
+% FIX: Silences warnings about \textsuperscript in the PDF bookmarks
+\pdfstringdefDisableCommands{%
+  \def\textsuperscript#1{#1}%
+}
+
+% ============================================================
+%  TITLE BLOCK SPACING
+% ============================================================
+\usepackage{titling}
+\setlength{\droptitle}{-1.8em}
+\pretitle{\begin{center}\Large\bfseries}
+\posttitle{\end{center}\vspace{-0.3em}}
+\preauthor{\begin{center}\normalsize}
+\postauthor{\end{center}\vspace{-0.6em}}
+\predate{\begin{center}\normalsize}
+\postdate{\end{center}\vspace{-0.4em}}
+
+% ============================================================
+%  HEADER / FOOTER
+% ============================================================
+\usepackage{lastpage}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\textit{Parallel Matrix Addition Performance}}
+\fancyhead[R]{\small\textit{Beira (2023-0638)}}
+\fancyfoot[L]{\small Page~\thepage\ of~\pageref{LastPage}}
+
+% Remove top-centering gap on float pages
+\makeatletter
+\setlength{\@fptop}{0pt}
+\setlength{\@fpsep}{12pt}
+\makeatother
+
+% ============================================================
+%  TITLE BLOCK
+% ============================================================
+\title{%
+  \Large\bfseries
+  Parallel Performance Analysis of Large-Scale Matrix Addition:\\[4pt]
+  The Stride Method and Thread Efficiency
+}
+\author{John-Ronan S. Beira}
+\date{\today}
+
+% ============================================================
+\begin{document}
+% ============================================================
+
+\maketitle
+\thispagestyle{fancy}
+
+% ---- Abstract -----------------------------------------------
+\begin{abstract}
+\noindent
+This report analyzes the parallelization of element-wise matrix addition for large datasets ($N = 10^7$) using Python's \texttt{threading} library. We implement a "Stride Method" to distribute workload without explicit synchronization locks. Benchmarks were conducted across a range of 1 to 1024 threads on a 12\textsuperscript{th} Gen Intel system. The results demonstrate that while workload is partitioned effectively, Python's Global Interpreter Lock (GIL) and hardware resource contention lead to diminishing returns and negative scaling beyond a small number of threads.
+\end{abstract}
+
+\vspace{4pt}
+\hrule height 0.4pt
+\vspace{6pt}
+
+% =============================================================
+\section{Introduction}
+% =============================================================
+
+Matrix addition is a computationally simple but memory-intensive task. When processing millions of elements, the overhead of thread management and the constraints of the Python interpreter become significant. This experiment observes how a lock-free "Stride Method" scales across a wide range of thread counts on a 12\textsuperscript{th} Gen Intel processor.
+
+% =============================================================
+\section{Implementation: The Stride Method}
+% =============================================================
+
+To achieve parallelization, we utilize a stride-based approach. Each thread is assigned a unique starting index (its Thread ID) and "jumps" through the array using a step size equal to the total number of threads ($tn$). This ensures disjoint memory access without synchronization.
+
+\subsection{\texttt{simd.py}}
+
+\lstinputlisting[
+  language = Python,
+  caption  = {Implementation of Parallel Stride Addition (\texttt{simd.py}).}
+]{src/simd.py}
+
+% =============================================================
+\section{Experimental Setup and System Profiling}
+% =============================================================
+
+\subsection{System Specifications}
+
+\begin{itemize}
+    \item OS: Garuda Linux (Kernel 6.19-zen)
+    \item CPU: 12th Gen Intel Core i7-12650H (16 logical processors)
+    \item Memory: 64\,GiB RAM
+    \item GPU: Intel Integrated Graphics, NVIDIA RTX 4050 Laptop GPU
+    \item Desktop: Hyprland (Wayland)
+    \item System: MSI Thin GF63 12VE-008PH
+\end{itemize}
+
+% =============================================================
+\section{Results and Benchmarks}
+% =============================================================
+
+The following results were captured using a $10,000,000$ element vector addition workload.
+
+\begin{figure}[H]
+  \centering
+  \includesvg[width=0.85\textwidth]{benchmark_results}
+  \caption{Benchmark results showing process time and speedup for 1--1024 threads.}
+  \label{fig:results}
+\end{figure}
+
+As seen in \autoref{fig:results}, the Sequential Baseline (0.4167s) outperformed all parallel configurations. Within the threaded execution, the fastest performance occurred at 2 threads (0.4229s), providing a 0.99x speedup relative to the baseline. As the thread count increased to 1024, the process time ballooned to 3.1262s, resulting in a significantly degraded speedup of only 0.13x. This trend confirms that the overhead of thread management and GIL contention outweighs any computational gains from parallelization for this task.
+
+% =============================================================
+\section{Analysis: Solving the Race Condition}
+% =============================================================
+
+We solved the potential for race conditions through \textbf{Mathematical Workload Partitioning}:
+\begin{itemize}
+    \item \textbf{Deterministic Starting Points:} By assigning \texttt{start = tid}, each thread begins at a unique offset.
+    \item \textbf{Uniform Jumping (Stride):} By using \texttt{step = tn} (total workers), every thread maintains its own "lane." 
+\end{itemize}
+
+Mathematically, for any two distinct threads $tid_a$ and $tid_b$ and steps $k_1, k_2$:
+\begin{equation*}
+    tid_a + k_1 \cdot tn \neq tid_b + k_2 \cdot tn
+\end{equation*}
+
+Since the sets of indices are mutually exclusive, there is \textbf{zero overlap} in memory access, eliminating the need for mutexes.
+
+% =============================================================
+\section{Conclusion}
+% =============================================================
+
+The experiment highlights that despite a lock-free algorithm, Python's Global Interpreter Lock (GIL) prevents true parallel CPU execution for these tasks. As the worker count increases, the overhead of context switching and cache line bouncing grows, while actual throughput degrades. The Stride Method effectively partitioned the work, but system-level bottlenecks remained the dominant factors.
+
+\end{document}
