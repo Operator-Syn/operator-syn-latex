@@ -1,0 +1,468 @@
+\documentclass[conference]{IEEEtran}
+
+% -------------------------------------------------------
+% Packages
+% -------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath, amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{cite}
+\usepackage{newtxtext, newtxmath}
+\usepackage[none]{hyphenat}
+\usepackage{float}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{svg}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+% -------------------------------------------------------
+% Title
+% -------------------------------------------------------
+\title{%
+{\normalfont\normalsize\color{gray} CSC 191 -- Computer Science Seminar}\\[2.2em]%
+A Little Noise, A Different Reason?\\
+A Concept Paper on a Monte Carlo-Based Methodology for Evaluating Explanation Stability in Explainable AI
+}
+
+% -------------------------------------------------------
+% Author block
+% -------------------------------------------------------
+\author{
+  \IEEEauthorblockN{John-Ronan S. Beira\textsuperscript{1 a *}}
+  \IEEEauthorblockA{
+    \textsuperscript{1}Bongao Alliance Church, Datu Halun Street, Bongao, Tawi-Tawi, Philippines\\
+    \href{mailto:john-ronan.beira@g.msuiit.edu.ph}{\textsuperscript{a} john-ronan.beira@g.msuiit.edu.ph} / 
+    \href{mailto:johnronanbeira100404@gmail.com}{johnronanbeira100404@gmail.com}
+  }
+}
+
+\def\myabstract{%
+Post-hoc explanation methods such as SHAP and LIME are often used 
+after a classifier has already made a prediction. 
+These methods give feature importance scores that may help explain 
+why a certain class was predicted. The problem is that these explanations 
+could still change even when the predicted class doesn't change. This concept 
+paper proposes a Monte Carlo-based way of checking explanation stability in binary classification. 
+The planned method trains a simple binary classifier — and generates baseline 
+SHAP and LIME explanations for the selected inputs, applies repeated small perturbations.
+We would only keep the trials where the predicted class stays the same. 
+The retained explanations are then to be compared with the original explanation
+using feature-importance variance, rank agreement — and top-$k$ feature overlap. 
+The paper does not claim that stable explanations are already correct — causal, or 
+fully faithful to the model. It simply treats stability as a reliability check. 
+If the model offers the same class after small input changes, then the 
+explanation should at least not stray afar from the original explanation.
+}
+
+% -------------------------------------------------------
+% Keywords
+% -------------------------------------------------------
+\def\mykeywords{%
+  \mdseries
+  Explainable Artificial Intelligence (XAI), Post-Hoc Explanations,
+  Explanation Stability, Feature Attribution, SHAP, LIME,
+  Monte Carlo Simulation, Input Perturbation,
+  Prediction-Preserving Perturbations, Machine Learning Classifiers%
+}
+
+% -------------------------------------------------------
+% Bibliography
+% -------------------------------------------------------
+\def\bibRibeiro{%
+  M. T. Ribeiro, S. Singh, and C. Guestrin,
+  ``Why Should I Trust You? Explaining the Predictions of Any Classifier,''
+  in \textit{Proc. 22nd ACM SIGKDD International Conference on Knowledge Discovery and Data Mining},
+  pp. 1135--1144, San Francisco, CA, USA, 2016.
+  Association for Computing Machinery.
+  \url{https://doi.org/10.1145/2939672.2939778}%
+}
+
+\def\bibLundberg{%
+  S. M. Lundberg and S.-I. Lee,
+  ``A Unified Approach to Interpreting Model Predictions,''
+  \textit{arXiv preprint arXiv:1705.07874}, 2017.
+  \url{https://doi.org/10.48550/arXiv.1705.07874}%
+}
+
+\def\bibAlvarezMelis{%
+  D. Alvarez-Melis and T. S. Jaakkola,
+  ``On the Robustness of Interpretability Methods,''
+  \textit{arXiv preprint arXiv:1806.08049}, 2018.
+  \url{https://doi.org/10.48550/arXiv.1806.08049}%
+}
+
+\def\bibSubramaniakuppusamy{%
+  K. Subramaniakuppusamy and J. Gajjar,
+  ``Feature Attribution Stability Suite: How Stable Are Post-Hoc Attributions?,''
+  \textit{arXiv preprint arXiv:2604.02532}, 2026.
+  \url{https://doi.org/10.48550/arXiv.2604.02532}%
+}
+
+\def\bibHasnain{%
+  M. Hasnain, T. Gul, M. F. Ahmed, I. Ghani, and I. Ghani,
+  ``Cross-Method Explanation Stability Under Prediction-Preserving Perturbations in Explainable AI,''
+  \textit{Applied AI Letters}, vol. 7, no. 2, 2026.
+  \url{https://doi.org/10.1002/ail2.70030}%
+}
+
+\def\bibGao{%
+  Y. Gao, O. T. Ozyilmaz, and M. Valdenegro-Toro,
+  ``Explanation Uncertainty in Tabular Data Models,''
+  in \textit{Proc. 15th International Conference on Pattern Recognition Applications and Methods (ICPRAM)},
+  pp. 435--442, 2026.
+  SCITEPRESS.
+  \url{https://doi.org/10.5220/0014435900004067}%
+}
+
+\def\bibWei{%
+  J. Wei, H. Turbé, and G. Mengaldo,
+  ``Revisiting the Robustness of Post-Hoc Interpretability Methods,''
+  \textit{arXiv preprint arXiv:2407.19683}, 2024.
+  \url{https://doi.org/10.48550/arXiv.2407.19683}%
+}
+
+\def\bibGaudel{%
+  R. Gaudel, L. Galárraga, J. Delaunay, L. Rozé, and V. Bhargava,
+  ``S-LIME: Reconciling Locality and Fidelity in Linear Explanations,''
+  \textit{arXiv preprint arXiv:2208.01510}, 2022.
+  \url{https://doi.org/10.48550/arXiv.2208.01510}%
+}
+
+\def\bibNauta{%
+  M. Nauta, J. Trienes, S. Pathak, E. Nguyen, M. Peters,
+  Y. Schmitt, J. Schlötterer, M. van Keulen, and C. Seifert,
+  ``From Anecdotal Evidence to Quantitative Evaluation Methods: A Systematic Review on Evaluating Explainable AI,''
+  \textit{arXiv preprint arXiv:2201.08164}, 2022.
+  \url{https://doi.org/10.48550/arXiv.2201.08164}%
+}
+
+\def\bibAdebayo{%
+  J. Adebayo, J. Gilmer, M. Muelly, I. Goodfellow, M. Hardt, and B. Kim,
+  ``Sanity Checks for Saliency Maps,''
+  in \textit{Advances in Neural Information Processing Systems}, vol. 31,
+  pp. 9505--9515, 2018.
+  \url{https://doi.org/10.48550/arXiv.1810.03292}%
+}
+
+\def\bibSeth{%
+  P. Seth, Y. Rathore, N. K. Singh, C. Chitroda, and V. K. Sankarapu,
+  ``xai\_evals: A Framework for Evaluating Post-Hoc Local Explanation Methods,''
+  \textit{arXiv preprint arXiv:2502.03014}, 2025.
+  \url{https://doi.org/10.48550/arXiv.2502.03014}%
+}
+
+\def\bibSlack{%
+  D. Slack, S. Hilgard, E. Jia, S. Singh, and H. Lakkaraju,
+  ``Fooling LIME and SHAP: Adversarial Attacks on Post Hoc Explanation Methods,''
+  \textit{arXiv preprint arXiv:1911.02508}, 2019.
+  \url{https://doi.org/10.48550/arXiv.1911.02508}%
+}
+
+\def\bibKamath{%
+  S. Kamath, S. Mittal, A. Deshpande, and V. N. Balasubramanian,
+  ``Rethinking Robustness of Model Attributions,''
+  \textit{arXiv preprint arXiv:2312.10534}, 2023.
+  \url{https://doi.org/10.48550/arXiv.2312.10534}%
+}
+
+\def\bibHuangSafari{%
+  W. Huang, X. Zhao, G. Jin, and X. Huang,
+  ``SAFARI: Versatile and Efficient Evaluations for Robustness of Interpretability,''
+  \textit{arXiv preprint arXiv:2208.09418}, 2022.
+  \url{https://doi.org/10.48550/arXiv.2208.09418}%
+}
+
+\def\bibMarx{%
+  C. Marx, Y. Park, H. Hasson, Y. Wang, S. Ermon, and L. Huan,
+  ``But Are You Sure? An Uncertainty-Aware Perspective on Explainable AI,''
+  in \textit{Proc. 26th International Conference on Artificial Intelligence and Statistics},
+  vol. 206 of \textit{Proceedings of Machine Learning Research},
+  pp. 7375--7391, Valencia, Spain, 2023.
+  PMLR.
+  \url{https://proceedings.mlr.press/v206/marx23a.html}%
+}
+
+% -------------------------------------------------------
+% Document
+% -------------------------------------------------------
+\begin{document}
+\raggedbottom
+
+\maketitle
+
+\begin{abstract}
+  \myabstract
+\end{abstract}
+
+\begin{IEEEkeywords}
+  \mykeywords
+\end{IEEEkeywords}
+
+% -------------------------------------------------------
+% Section I: Introduction
+% -------------------------------------------------------
+\section{Introduction}
+\label{sec:introduction}
+
+Understanding a machine learning prediction is not always direct, 
+especially when the model is too complex to inspect manually.
+Because of this — post-hoc explanation methods are often used after training
+to give some idea of which features affected a prediction. Two common methods 
+are LIME and SHAP \cite{b_ribeiro2016,b_lundberg2017}. LIME explains a single prediction 
+by fitting a simpler local model around the input. SHAP assigns feature importance values
+using ideas from Shapley values. Both methods are useful — but their outputs should
+still be checked carefully instead of being accepted as the model's actual reasoning.
+
+A problem with these methods is that the explanation may change even after only
+a small change in the input. In local interpretability — inputs that are close to
+each other are usually expected to have explanations that are also close to each
+other \cite{b_alvarezmelis2018}. If a small perturbation changes the explanation
+a lot while the predicted class stays the same, then it would mean the explanation becomes
+harder to rely on. This does not automatically conclude that the explanation is
+wrong. It only means that the explanation may not be stable around that input.
+
+One thing recent studies bring up; Is that, explanation changes and prediction 
+changes should not be treated the same way \cite{b_subramaniakuppusamy2026,b_hasnain2026}. 
+If the model's predicted class shifts — then the explanation might also
+change. This is primarily because of the model essentially making a different decision. 
+But the more concerning scenario is when the prediction stays the same and the explanation 
+remains changing.This reasoning leads us to test the system's stability using disturbances
+that preserve predictions. Essentially, we perturb our input data without changing the class 
+predicted by the classifier. With this consideration, this leads us to the main 
+question of our current research project: If the model preserves its output — 
+then can its explanations remain stable as well?
+
+In order to address this question, the concept paper suggests a method 
+based on Monte Carlo sampling to measure explanation consistency. The scope of the 
+analysis will be limited to binary classification so that prediction consistency can be confirmed. 
+In practice, the classifier will be fitted in an easy-to-train way, and SHAP and LIME explanations will be extracted. 
+Perturbations will be added to certain instances of inputs, but if they result in changing the predicted category — 
+they will not be considered. The rest of the trials will be studied in terms of measures of variations of 
+feature importance, rank correlation, and k-top feature matching.
+
+
+% -------------------------------------------------------
+% Section II: Related Literature
+% -------------------------------------------------------
+\section{Related Literature}
+\label{sec:related_literature}
+
+Post-hoc techniques are applied where the machine learning algorithm is 
+complicated to understand by just using visual inspection of its outputs. 
+An example of a post-hoc technique is LIME, where a simpler model 
+explains the original complex model around a specific perturbed data point.\cite{b_ribeiro2016}. 
+SHAP takes a different approach and assigns importance 
+scores to features based on Shapley values from cooperative 
+game theory \cite{b_lundberg2017}. The techniques have proven useful in determining what 
+features might be responsible for the particular prediction. 
+However, there are some shortcomings involved. 
+According to S-LIME, the local parameter of LIME is able to affect 
+the outcome of the process. \cite{b_gaudel2022}. 
+There are also concerns that methods like LIME and SHAP can sometimes produce 
+explanations that seem fine on the surface, even if the model is already
+behaving problematically \cite{b_slack2019}.
+
+Another hurdle these analyses also stumble upon is robustness.
+Similar inputs should also have similar explanations, 
+especially when the predicted class does not change \cite{b_wei2024, b_alvarezmelis2018}. 
+A small tweak in the input should not easily replace the whole 
+explanation. A model can keep giving the same prediction, 
+even though the explanation behind that prediction has drastically changed
+\cite{b_kamath2023,b_wei2024}.
+
+Because of these problems, studies have already shown that there is a need for evaluation methods
+that adopt a more narrowed methodology. Research concerning the assessment of 
+XAI has revealed that it would not be enough to assess the 
+explanation through visual inspection. It should utilize measurable criteria
+such as  sensitivity, faithfulness, and robustness\cite{b_nauta2022, b_seth2025}. 
+Sanity check studies also discussed that some explanation methods can produce outputs that look more — or less identical 
+even if key parts of the model or data should have been changed to purposely shift its predictions \cite{b_adebayo2018}. 
+
+% -------------------------------------------------------
+% Section III: Proposed Methodology 
+% -------------------------------------------------------
+\section{Proposed Methodology}
+\label{sec:proposed_methodology}
+
+This concept paper proposes a Monte Carlo-based sampling for measuring stability
+of SHAP and LIME explanations. 
+The methodology is planned to be written as a
+Jupyter Notebook workflow —  this makes the procedures be followed more easily.
+
+\subsection{Baseline Classifier and Explanation Generation}
+
+A binary classifier is trained on structured features. 
+It is kept simple for purpose — making the focus upon the method's behavhior instead of model complexity. 
+Once the classifier is trained, a set of test patterns is picked for the stability evaluation.
+
+For each selected input instance, the proposed method applies two post-hoc
+explanation methods: LIME and SHAP. LIME explains one prediction by fitting a
+simpler local model around the input, while SHAP assigns importance values to
+the features using Shapley values \cite{b_ribeiro2016,b_lundberg2017}. 
+
+In this
+methodology, each explanation is treated as a feature attribution vector. This
+vector is used as the baseline explanation for the original input before any
+perturbation is applied.
+
+The baseline explanation should not be treated as the model's true reasoning.
+It is only the first explanation produced by the selected XAI method for the
+original input. The purpose of the methodology is to compare this baseline
+explanation with the explanations produced after small changes are applied to
+the input.
+
+\subsection{Monte Carlo Perturbation Procedure}
+
+After generating the baseline explanation, the method applies repeated small
+random changes to the selected input. For an input instance $x$, the perturbed
+input can be written as
+
+\[
+x' = x + \delta,
+\]
+
+where $\delta$ represents a small random change added to the input features.
+The size of the perturbation should be limited so that the new input remains
+close to the original instance. This follows the idea that similar inputs should
+produce similar explanations, especially in local explanation settings
+\cite{b_alvarezmelis2018}.
+
+The perturbation process is repeated across many Monte Carlo trials rather than 
+just checking a single perturbed example. This way, the Notebook would become observable on how 
+explanations behave across several similar inputs. This also connects to the 
+idea that a single explanation might not be enough to capture how much feature 
+importance values can actually vary \cite{b_marx2023,b_gao2026}.
+
+\subsection{Prediction-Preserving Filtering}
+
+Each perturbed input $x'$ — the classifier checks whether the predicted 
+class would remain the same, or nearly identical as the original. 
+Only perturbed inputs that satisfy
+
+\[
+f(x') = f(x),
+\]
+
+where $f$ is the trained classifier, will be kept for comparison. Any trial where 
+the predicted class changes does not get used for statistical treatment.
+
+This proposed filtering step matters because a change in the prediction will more 
+favorably bring a change in the explanation. This would makes it difficult to isolate 
+what is actually driving the explanation to change. By keeping only 
+prediction-preserving perturbations — it separates changes in explanation 
+from changes in prediction \cite{b_subramaniakuppusamy2026,b_hasnain2026}. 
+That said, this filter does not fully remove the influence of the model on the 
+explanation.
+
+The proposed methodology would also record the retention rate of the model. It is simply the percentage of 
+perturbation trials where the predicted class remain identical.
+
+\subsection{Stability Metrics}
+
+feature-importance variance. For each feature, the importance scores are
+collected across the retained perturbation trials and their variance is
+computed. A higher variance would mean that the feature's importance score changes
+more easily when small changes are applied to the input. This may suggest that
+the explanation is sensitive around that input, but it should not be taken as
+proof that the feature itself is unimportant \cite{b_gao2026}.
+
+Rank agreement can be used to check whether the important features keep almost
+the same order between the baseline explanation and perturbed explanations.
+For this concept paper, Spearman correlation or Kendall tau may be used because
+both are rank-based measurements \cite{b_subramaniakuppusamy2026}. This matters
+because two explanations may have different exact importance values, but they
+could still point to the same features as the most important ones.
+
+Since this paper is still at a concept. Stability measures are mainly kept 
+general. Feature-importance variance, rank agreement, and top-$k$ feature 
+overlap are the planned comparison measures. Although the exact formulas and 
+interpretation rules would still need to be worked out during implementation
+and need further research.
+
+\subsection{Conceptual Procedure}
+
+The proposed procedure can be summarized as follows:
+
+\begin{algorithm}[H]
+\caption{Monte Carlo-Based Explanation Stability Evaluation}
+\label{alg:mc_stability}
+\begin{algorithmic}[1]
+\Require Dataset $D$, binary classifier $f$, explanation methods
+$\mathcal{M}=\{\text{SHAP},\text{LIME}\}$, number of trials $N$,
+perturbation size $\epsilon$, and top feature count $k$
+\Ensure Retention ratio and explanation stability scores
+
+\State Prepare the Jupyter Notebook workflow for training, explanation,
+perturbation, filtering, and metric computation.
+\State Train a simple binary classifier $f$ on structured input features.
+\State Select one or more test inputs $X_{\text{eval}}$ for stability checking.
+
+\ForAll{test inputs $x \in X_{\text{eval}}$}
+    \State Compute the original predicted class $y=f(x)$.
+    \ForAll{explanation methods $m \in \mathcal{M}$}
+        \State Generate the baseline explanation $E_m(x)$.
+        \State Initialize an empty retained explanation set $R_m(x)$.
+    \EndFor
+
+    \State Initialize retained trial count $r=0$.
+
+    \For{$i = 1$ to $N$}
+        \State Generate a small random perturbation $\delta_i$ limited by
+        $\epsilon$.
+        \State Create the perturbed input $x_i' = x + \delta_i$.
+        \State Compute the perturbed predicted class $y_i'=f(x_i')$.
+
+        \If{$y_i' = y$}
+            \State Increase retained trial count $r=r+1$.
+            \ForAll{explanation methods $m \in \mathcal{M}$}
+                \State Generate the perturbed explanation $E_m(x_i')$.
+                \State Store $E_m(x_i')$ in $R_m(x)$.
+            \EndFor
+        \EndIf
+    \EndFor
+
+    \State Compute the retention ratio $\rho(x)=r/N$.
+
+    \ForAll{explanation methods $m \in \mathcal{M}$}
+        \State Compare $E_m(x)$ with the retained explanations in $R_m(x)$.
+        \State Compute feature-importance variance across retained trials.
+        \State Compute rank agreement between baseline and perturbed explanations.
+        \State Compute top-$k$ feature overlap between baseline and perturbed explanations.
+    \EndFor
+\EndFor
+
+\State Summarize the retention ratio and stability metrics for SHAP and LIME.
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Scope and Limitations}
+
+The methodology is limited to evaluating feature attribution stability in 
+binary classification tasks. It does not check whether an explanation is 
+causally correct. It shall not claim that a stable explanation fully 
+captures how the model actually makes its decisions. A stable explanation can 
+still be misleading. An unstable one might just mean the input happens to 
+sit near the sensitive region of the model.
+
+\begin{thebibliography}{00}
+  \bibitem{b_ribeiro2016}\bibRibeiro %Why Should I Trust You? Explaining the Predictions of Any Classifier
+  \bibitem{b_lundberg2017}\bibLundberg %A Unified Approach to Interpreting Model Predictions
+  \bibitem{b_alvarezmelis2018}\bibAlvarezMelis %On the Robustness of Interpretability Methods
+  \bibitem{b_subramaniakuppusamy2026}\bibSubramaniakuppusamy %Feature Attribution Stability Suite: How Stable Are Post-Hoc Attributions?
+  \bibitem{b_hasnain2026}\bibHasnain %Cross-Method Explanation Stability Under Prediction-Preserving Perturbations in Explainable AI
+  \bibitem{b_gao2026}\bibGao %Explanation Uncertainty in Tabular Data Models
+  \bibitem{b_wei2024}\bibWei %Revisiting the Robustness of Post-Hoc Interpretability Methods
+  \bibitem{b_gaudel2022}\bibGaudel %S-LIME: Reconciling Locality and Fidelity in Linear Explanations
+  \bibitem{b_nauta2022}\bibNauta %From Anecdotal Evidence to Quantitative Evaluation Methods: A Systematic Review on Evaluating Explainable AI
+  \bibitem{b_adebayo2018}\bibAdebayo %Sanity Checks for Saliency Maps
+  \bibitem{b_seth2025}\bibSeth %xai_evals: A Framework for Evaluating Post-Hoc Local Explanation Methods
+  \bibitem{b_slack2019}\bibSlack %Fooling LIME and SHAP: Adversarial Attacks on Post Hoc Explanation Methods
+  \bibitem{b_kamath2023}\bibKamath %Rethinking Robustness of Model Attributions
+  \bibitem{b_huang2022}\bibHuangSafari %SAFARI: Versatile and Efficient Evaluations for Robustness of Interpretability
+  \bibitem{b_marx2023}\bibMarx %But Are You Sure? An Uncertainty-Aware Perspective on Explainable AI
+\end{thebibliography}
+
+\end{document}

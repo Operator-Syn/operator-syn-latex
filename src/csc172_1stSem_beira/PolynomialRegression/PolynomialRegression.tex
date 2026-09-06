@@ -1,0 +1,368 @@
+% ============================================================================
+% Document setup
+% ============================================================================
+\documentclass[12pt,a4paper]{article}
+
+% ============================================================================
+% Packages
+% ============================================================================
+% Font encoding and readable document typography.
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+% NewTX provides embedded Type 1 vector text and math fonts for crisp PDF output.
+\usepackage{newtxtext,newtxmath}
+\usepackage{microtype}
+% Page margins and space reserved for the header.
+\usepackage[
+  top=0.85in,
+  bottom=0.75in,
+  left=0.8in,
+  right=0.8in,
+  headheight=15pt,
+  headsep=0.22in
+]{geometry}
+% Mathematics, tables, lists, color, spacing, headings, and page furniture.
+\usepackage{amsmath}
+\usepackage{array,booktabs,tabularx}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{setspace}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
+\usepackage[hidelinks]{hyperref}
+
+% ============================================================================
+% Worksheet metadata -- edit these values when reusing this template
+% ============================================================================
+\newcommand{\studentname}{John-Ronan Beira}
+\newcommand{\studentid}{2023-0638}
+\newcommand{\coursename}{CSC 172 -- Data Mining and Analysis}
+\newcommand{\worksheettitle}{Guided Activity: Multiple Linear and Polynomial Regression}
+
+% ============================================================================
+% Colors, typography, and page layout
+% ============================================================================
+% Navy is used for headings, lightblue for callout boxes, and linegray for
+% answer-box borders. Change these three values to retheme the worksheet.
+\definecolor{navy}{HTML}{17365D}
+\definecolor{lightblue}{HTML}{EAF2F8}
+\definecolor{linegray}{HTML}{A7B3C2}
+% Global paragraph and list spacing.
+\setstretch{1.08}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist[enumerate]{leftmargin=*,itemsep=3pt,topsep=3pt}
+\setlist[itemize]{leftmargin=*,itemsep=2pt,topsep=2pt}
+
+% Global identity header and page numbering.
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textbf{\studentname}}
+\fancyhead[R]{\small\textbf{\studentid}}
+\fancyfoot[C]{\small Page~\thepage\ of~\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Heading styles.
+\titleformat{\section}{\Large\bfseries\color{navy}}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries\color{navy}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{5pt}
+
+% Reusable worksheet components.
+% Add a right-aligned point value after a question heading.
+\newcommand{\points}[1]{\hfill\textcolor{navy}{\textbf{[#1 points]}}\par}
+% Blank answer area. Optional #1 is the approximate height in text lines.
+\newcommand{\answerbox}[1][3]{%
+  \par\vspace{2pt}\noindent
+  \fcolorbox{linegray}{white}{\parbox[t][#1\baselineskip][t]{0.96\linewidth}{\strut}}%
+  \par\vspace{5pt}}
+% Filled answer area sized to the content. The mandatory #1 is the answer text.
+% Example: \filledanswerbox{An answer whose box fits its content.}
+\newcommand{\filledanswerbox}[1]{%
+  \par\vspace{2pt}\noindent
+  \fcolorbox{linegray}{white}{\parbox[t]{0.96\linewidth}{#1}}%
+  \par\vspace{5pt}}
+% Highlight an instruction or reminder in a colored callout box.
+\newcommand{\notebox}[1]{\par\vspace{4pt}\noindent\fcolorbox{navy}{lightblue}{\begin{minipage}{0.96\linewidth}\textbf{#1}\end{minipage}}\par\vspace{6pt}}
+% Centered flexible-width table column used for encoding/comparison tables.
+\newcolumntype{Y}{>{\centering\arraybackslash}X}
+% Standardize a part heading and its total point value.
+\newcommand{\partheading}[2]{%
+  \section{#1}%
+  \textit{#2 points}\par
+}
+
+% ============================================================================
+% Document body
+% ============================================================================
+\begin{document}
+
+\begin{center}
+  {\Large\bfseries\color{navy} \coursename}\par
+  \vspace{4pt}
+  {\huge\bfseries \worksheettitle}\par
+  \vspace{5pt}
+  {\large Total: 100 points}
+\end{center}
+
+% \notebox{Editable worksheet. Replace the answer areas with your own responses, equations, screenshots, and figures.}
+
+% ---------------------------------------------------------------------------
+% Learning outcomes
+% ---------------------------------------------------------------------------
+\section*{Learning Outcomes}
+After completing the activity, students should be able to:
+\begin{itemize}
+  \item explain the purpose and structure of multiple linear and polynomial regression;
+  \item distinguish appropriate uses of the two regression approaches;
+  \item prepare numerical and categorical variables for regression;
+  \item interpret regression variables, coefficients, and predictions;
+  \item recognize limitations associated with dummy variables and polynomial regression; and
+  \item apply the concepts in Python-based data analysis.
+\end{itemize}
+
+% ---------------------------------------------------------------------------
+% Part I -- Multiple Linear Regression
+% ---------------------------------------------------------------------------
+\partheading{Part I. Understanding Multiple Linear Regression}{20}
+
+\subsection*{1. Explain Multiple Linear Regression in your own words.}\points{4}
+Your answer must identify the dependent/response variable, the independent/explanatory variables, and how MLR differs from simple linear regression.
+\filledanswerbox{%
+From what I've understand. Multiple Linear Regression (MLR) is basically used to observe how multiple independent variables could possibly make an effect to one dependent variable. 
+That said dependent variable is the result we want to study or predict from our dataset. 
+The independent variables consists of the factors
+that could potentially influence the result. What makes it different from simple linear regression is
+that in simple linear regression we only have a single independent 
+variable at a time paired to one dependent variable.
+}
+
+\subsection*{2. Interpret the regression equation.}\points{6}
+Explain the meaning of each symbol or term, then explain why the coefficient $\beta_i$ is important when interpreting a regression model.
+\begin{center}\renewcommand{\arraystretch}{1.6}\begin{tabularx}{0.8\linewidth}{>{\centering\arraybackslash}p{0.2\linewidth}X}\toprule\textbf{Symbol/term} & \textbf{Meaning}\\\midrule
+    $Y'$ & is the predicted value of the dependent variable \\
+    $X_i$ & the independent variables \\
+    $\beta_i$ & the coefficients that represent the change in the dependent variable \\
+    $n$ & is the degree of polynomial \\
+\bottomrule\end{tabularx}\end{center}
+\filledanswerbox{%
+$Y'$ is the predicted value of the dependent variable based on the regression model.
+$X_i$ represents the independent variables that are used to predict the dependent variable.
+$\beta_i$ are the coefficients that represent the change in the dependent variable for a one-unit change in the corresponding impacted independent variable, holding all other variables constant. 
+$n$ is simply the degree of polynomial.
+}
+
+\subsection*{3. Study the Profit--Expenses dataset.}\points{10}
+The dataset contains \texttt{City}, \texttt{IT}, \texttt{Staff\_Training}, \texttt{Advertising}, and \texttt{Profit}.
+\begin{enumerate}[label=\alph*.)]
+  \item What is the dependent variable? \filledanswerbox{%
+  Profit is the dependent variable because it is the result we want to predict based on the other independent variables.
+  }
+  \item Identify the independent variables. \filledanswerbox{%
+  The independent variables in the dataset are IT, Staff Training, Advertising, and City, since these are the factors used to explain or predict changes in the company’s profit.}
+  \item Which variables are numeric? \filledanswerbox{%
+  The numeric variables in the dataset are IT, Staff Training, Advertising, and Profit.
+  }
+  \item Which variable is categorical/nominal? \filledanswerbox{%
+  The categorical/nominal variable in the dataset is City.
+  }
+  \item Why cannot Paris, Rome, London, and Frankfurt simply be treated like ordinary numerical predictors? \filledanswerbox{%
+  These cities cannot be treated as ordinary numerical predictors because they are nominal categories without a natural order or magnitude. Treating them as numbers would imply an artificial ranking or distance between them, which is not appropriate for categorical data.
+  }
+\end{enumerate}
+
+% ---------------------------------------------------------------------------
+% Part II -- Categorical data preparation
+% ---------------------------------------------------------------------------
+\partheading{Part II. Preparing Categorical Data}{20}
+\subsection*{4. Dummy-variable encoding.}\points{8}
+Using the cities presented in the lecture, complete the encoding.
+\begin{center}\renewcommand{\arraystretch}{1.8}\begin{tabularx}{0.92\linewidth}{lYYYY}\toprule\textbf{City} 
+    & $X_{d1}$ & $X_{d2}$ & $X_{d3}$ & $X_{d4}$\\\midrule 
+        Paris & 1 & 0 & 0 & 0\\
+        Rome & 0 & 1 & 0 & 0\\
+        London & 0 & 0 & 1 & 0\\
+        Frankfurt & 0 & 0 & 0 & 1
+    \\\bottomrule\end{tabularx}\end{center}
+
+\subsection*{5. What is the Dummy Variable Trap?}\points{6}
+Explain what causes it, why it creates a problem for regression, and the approach presented in the lecture for avoiding it.
+\filledanswerbox{%
+The dummy variable trap happens when all dummy variables are included in a regression model including the intercept. Since each row belongs to only one category, the dummy variables contain repeated information. If three values are known, the fourth can already be determined.
+This makes it difficult for the regression model to calculate the coefficients correctly. To avoid this, one dummy variable is removed and its category is used as the reference. The other categories are then compared with that reference category.
+}
+\subsection*{6. Six-category attribute.}\points{6}
+How many dummy variables should be included in the regression model? Explain your answer.
+\filledanswerbox{%
+We use \(n-1\) dummy variables, (in this case, five(5) dummy variables) where \(n\) is the total number of categories. This means that one category is left out and used as the basis for comparison. We do this because the missing category can already be determined from the other dummy variables, so including all of them would give the model repeated information and cause the dummy variable trap.}
+
+% ---------------------------------------------------------------------------
+% Part III -- Polynomial Regression
+% ---------------------------------------------------------------------------
+\partheading{Part III. Understanding Polynomial Regression}{20}
+\subsection*{7. Define Polynomial Regression in your own words.}\points{5}
+Include the idea of a curvilinear relationship.
+\filledanswerbox{%
+Polynomial regression is used when the relationship between the variables is not a straight line. It adds terms such as $X^2$ or $X^3$ to create a curve that better fits the data. This curvilinear relationship means that the dependent variable changes at different rates as the independent variable changes.
+}
+\subsection*{8. Interpret the polynomial regression equation.}\points{5}
+Explain $Y'$, $X_i^p$, $p$, and $\beta_i$, then explain the significance of the polynomial degree.
+\filledanswerbox{%
+$Y'$ is the predicted value of the dependent variable based on the polynomial regression model. $X_i^p$ represents the $i$th independent variable raised to the power $p$. $p$ is the polynomial degree, which indicates the highest power used in the equation. $\beta_i$ is the coefficient that shows how much the corresponding term contributes to the predicted value. The polynomial degree is important because it determines the shape and complexity of the curve. A higher degree can fit more complex patterns, but it can also make the model too complicated and lead to overfitting.
+}
+\subsection*{9. Recognize when polynomial regression may be suitable.}\points{4}
+What characteristic of plotted data makes polynomial regression potentially more suitable than a straight-line model?
+\filledanswerbox{%
+Polynomial regression may be more suitable when the plotted data show a curved or curvilinear pattern instead of a straight-line trend. This means that the dependent variable changes at different rates as the independent variable changes, so a curve can describe the relationship better than a straight line.
+}
+\subsection*{10. Advantages and disadvantages.}\points{6}
+Complete the table. Your answers should reflect the lecture's discussion of fitting different curvatures and sensitivity to outliers.
+
+\begin{center}
+\renewcommand{\arraystretch}{1.9}
+\begin{tabularx}{0.95\linewidth}{>{\raggedright\arraybackslash}p{0.36\linewidth}X}
+\toprule
+\textbf{Polynomial regression explanation} & \textbf{Your answer} \\
+\midrule
+
+Advantage 1    & It can provide a better approximation of the relationship between the variables. \\
+
+Advantage 2    & It can fit different shapes and curvatures in the data. \\
+
+Disadvantage 1 & It is sensitive to outliers, so even one or two unusual values can greatly affect the results. \\
+
+Disadvantage 2 & There are fewer tools for detecting and checking outliers compared with linear regression. \\
+
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ---------------------------------------------------------------------------
+% Part IV -- Model comparison and selection
+% ---------------------------------------------------------------------------
+\partheading{Part IV. Compare and Decide}{20}
+\subsection*{11. Compare the two approaches.}\points{8}
+\begin{center}
+\renewcommand{\arraystretch}{2.3}
+\begin{tabularx}{\linewidth}{p{0.31\linewidth}YY}
+\toprule
+\textbf{Question} & \textbf{Multiple Linear Regression} & \textbf{Polynomial Regression}\\
+\midrule
+What kind of relationship is being modeled? &
+A mostly straight-line relationship between the dependent variable and several independent variables. &
+A curved or curvilinear relationship between the variables. \\
+
+What happens to the predictor variables? &
+The predictors are used in their original form. &
+The predictors are raised to powers such as $X^2$ or $X^3$. \\
+
+What distinguishes its equation? &
+Its equation combines several predictors, with each one having its own coefficient. &
+Its equation includes powers of the predictors, allowing it to form a curve. \\
+
+Give one situation where it may be appropriate. &
+It may be used to predict an outcome from several predictors when their relationships are generally linear. &
+It may be used when a graph shows that the data and its trends follow a clear curved pattern. \\
+
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{enumerate}[label=\Alph*.,itemsep=8pt]
+
+  \item A company wants to predict profit based on IT expenses, staff-training expenses, advertising expenses, and location.
+
+  \filledanswerbox{%
+  \textbf{Multiple Linear Regression.} It uses several predictors to estimate profit, and no curved relationship is mentioned.
+  }
+
+  \item A researcher plots $X$ against $Y$ and observes that the relationship clearly bends rather than following a straight-line pattern.
+
+  \filledanswerbox{%
+  \textbf{Polynomial Regression.} The curved pattern suggests a curvilinear relationship, which a polynomial equation can describe better.
+  }
+
+  \item A company wants to predict sales from advertising expenditure, number of employees, store size, and operating expenses.
+
+  \filledanswerbox{%
+  \textbf{Multiple Linear Regression.} It involves several predictors, and the situation does not indicate that the relationship is curved.
+  }
+
+\end{enumerate}
+
+% ---------------------------------------------------------------------------
+% Part V -- Guided Python application
+% ---------------------------------------------------------------------------
+\partheading{Part V. Guided Python Application}{20}
+\notebox{Use Python/Google Colab or Jupyter Notebook with the dataset provided by the instructor. Attach notebook output or generated figures where necessary.}
+
+\subsection*{13. Data preparation.}\points{4}
+Identify the dependent and independent variables. Identify categorical variables and explain how you prepared them.
+\filledanswerbox{%
+In this dataset, $Points$ is the dependent variable because it is the value being predicted. $Hours$ is the independent variable because it is used to predict the points. Both variables are numerical, so there are no categorical variables and no encoding was needed. In the notebook, I used $Hours$ as $X$ and $Points$ as $y$.
+}
+
+\subsection*{14. Model construction.}\points{5}
+Construct an appropriate regression model based on the characteristics of the dataset. Include the key code or a concise description of your steps.
+\begin{center}
+\fcolorbox{linegray}{white}{%
+\begin{minipage}{0.92\linewidth}
+\centering
+
+\textbf{Question 14: Polynomial regression code}\\[0.75em]
+
+\includegraphics[width=0.95\linewidth]{assets/Screenshot_20260903_221017.png}
+
+\end{minipage}}
+\end{center}
+
+\subsection*{15. Model output.}\points{4}
+Present the model's predictions and at least one appropriate visualization.
+\begin{center}
+\fcolorbox{linegray}{white}{%
+\begin{minipage}{0.92\linewidth}
+\centering
+
+\textbf{Test-set predictions}\\[0.5em]
+
+\begin{tabular}{r r r}
+\toprule
+\textbf{Hours} & \textbf{Actual Points} & \textbf{Predicted Points}\\
+\midrule
+10 & 1,000 & 51,235.19\\
+12 & 1,200 & 39,578.38\\
+74 & 150,000 & 189,600.58\\
+87 & 350,000 & 346,711.79\\
+\bottomrule
+\end{tabular}
+
+\vspace{1em}
+
+\includegraphics[width=0.82\linewidth]{assets/download.png}
+
+\end{minipage}}
+\end{center}
+
+\subsection*{16. Interpretation.}\points{4}
+In 3--5 sentences, explain what the model tells you about the dataset.
+\filledanswerbox{%
+The model suggests that reward points tend to increase as the number of hours increases. The increase appears to be faster at higher hours, which is consistent with a curvilinear relationship. This suggests that polynomial regression may be suitable for this dataset. A test $R^2$ of $0.93$ is consistent with a reasonably strong fit for this train-test split, although the model may not capture every observation equally well.
+}
+
+\subsection*{17. Model judgment.}\points{3}
+Why is the regression technique you selected appropriate for this dataset? Relate your justification to the variables, structure of the data, and relationship being modeled.
+\filledanswerbox{%
+The plotted data suggest a curvilinear relationship between $Hours$ and $Points$. Because the points appear to increase faster at higher values of $Hours$, polynomial regression seemed more appropriate than a straight-line model. I used a degree-2 polynomial, which adds an $Hours^2$ term and allows the model to represent this curved pattern while remaining relatively simple. The test $R^2$ of approximately $0.93$ is consistent with a reasonably good fit for this particular train-test split.
+}
+
+% ---------------------------------------------------------------------------
+% Submission reminder
+% ---------------------------------------------------------------------------
+\section*{Submission}
+Submit one PDF containing Parts I--IV and your Google Colab/Jupyter Notebook for Part V. Include screenshots or generated figures where necessary.
+\notebox{The 100-point distribution follows the progression of the revised CSC 172 outcomes: Parts I--II establish knowledge and preparation skills, while Parts IV--V require selecting an appropriate technique and interpreting the resulting model.}
+
+\end{document}
